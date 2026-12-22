@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db.cjs');
-const { requireAuth, requireAdmin, optionalAuth } = require('../middleware/auth.cjs');
+const { requireAuth, requireAdmin, requireDataAccess } = require('../middleware/auth.cjs');
 
 // Helper to sanitize table name and column names
 function sanitizeIdentifier(name) {
@@ -90,7 +90,7 @@ function mapSqlType(type) {
 }
 
 // GET /api/tables - List all tables with columns and row count
-router.get('/', optionalAuth, (req, res) => {
+router.get('/', requireAuth, requireDataAccess, (req, res) => {
   try {
     const tables = db.prepare('SELECT * FROM _system_tables ORDER BY name ASC').all();
 
@@ -399,7 +399,7 @@ router.delete('/:id/columns/:columnId', requireAuth, requireAdmin, (req, res) =>
 // ==========================================
 
 // GET /api/tables/:tableName/count - Get live row count
-router.get('/:tableName/count', optionalAuth, (req, res) => {
+router.get('/:tableName/count', requireAuth, requireDataAccess, (req, res) => {
   const table = findTableByReference(req.params.tableName);
   const count = getSqliteTableRowCount(table ? table.name : req.params.tableName);
   res.json({
@@ -410,7 +410,7 @@ router.get('/:tableName/count', optionalAuth, (req, res) => {
 });
 
 // GET /api/tables/:tableName/data - Get all records
-router.get('/:tableName/data', optionalAuth, (req, res) => {
+router.get('/:tableName/data', requireAuth, requireDataAccess, (req, res) => {
   const table = findTableByReference(req.params.tableName);
 
   if (!table) {
@@ -432,7 +432,7 @@ router.get('/:tableName/data', optionalAuth, (req, res) => {
 });
 
 // POST /api/tables/:tableName/data - Insert a new record
-router.post('/:tableName/data', optionalAuth, (req, res) => {
+router.post('/:tableName/data', requireAuth, requireDataAccess, (req, res) => {
   const table = findTableByReference(req.params.tableName);
 
   if (!table) {
@@ -473,7 +473,7 @@ router.post('/:tableName/data', optionalAuth, (req, res) => {
 });
 
 // PUT /api/tables/:tableName/data/:id - Update a record
-router.put('/:tableName/data/:id', optionalAuth, (req, res) => {
+router.put('/:tableName/data/:id', requireAuth, requireDataAccess, (req, res) => {
   const table = findTableByReference(req.params.tableName);
   const recordId = parseInt(req.params.id, 10);
 
@@ -517,7 +517,7 @@ router.put('/:tableName/data/:id', optionalAuth, (req, res) => {
 });
 
 // DELETE /api/tables/:tableName/data/:id - Delete a record
-router.delete('/:tableName/data/:id', optionalAuth, (req, res) => {
+router.delete('/:tableName/data/:id', requireAuth, requireDataAccess, (req, res) => {
   const table = findTableByReference(req.params.tableName);
   const recordId = parseInt(req.params.id, 10);
 
